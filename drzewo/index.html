@@ -57,7 +57,7 @@
   <p id="err"></p>
 </div>
 <div id="app" hidden>
-  <header><h1>Drzewo rodziny Nogieć</h1><input id="q" type="search" placeholder="Szukaj osoby…"><button id="dl" title="Plik do otwarcia w aplikacji Strom (stromapp.info) lub w innym programie do drzew">Pobierz GEDCOM</button><button id="app" title="Pobiera plik drzewa i otwiera pełną aplikację Strom (Import → wskaż pobrany plik)">Otwórz w aplikacji Strom</button></header>
+  <header><h1>Drzewo rodziny Nogieć</h1><input id="q" type="search" placeholder="Szukaj osoby…"><button id="dl" title="Plik do otwarcia w aplikacji Strom (stromapp.info) lub w innym programie do drzew">Pobierz GEDCOM</button><button id="bstrom" title="Otwiera drzewo w pełnej aplikacji Strom">Otwórz w aplikacji Strom</button></header>
   <main><nav id="list"></nav><section id="detail"></section></main>
 </div>
 <script>
@@ -246,7 +246,7 @@ $('#dl').addEventListener('click', () => {
 });
 // Otwiera aplikację Strom (ta sama domena) i sama wczytuje do niej drzewo – bez pobierania pliku.
 // Strom to wolne oprogramowanie (AGPL v3): https://github.com/ACiDekCZ/strom
-$('#app').addEventListener('click', () => {
+$('#bstrom').addEventListener('click', () => {
   let ov = document.getElementById('strom-ov');
   if (ov) { ov.style.display = 'block'; return; }
   try { localStorage.clear(); } catch (e) {}  // świeża aplikacja przy każdym otwarciu: bez dublowania drzewa
@@ -301,6 +301,7 @@ async function open() {
     renderList('');
     const start = location.hash ? '@' + location.hash.slice(1) + '@' : '@P0003@';
     show(M.P[start] ? start : (M.P['@P0003@'] ? '@P0003@' : Object.keys(M.P)[0]));
+    $('#bstrom').click();   // po haśle od razu otwiera aplikację Strom z drzewem
   } catch (e) {
     $('#err').textContent = 'Złe hasło (albo uszkodzony plik).'; $('#go').disabled = false;
   }
