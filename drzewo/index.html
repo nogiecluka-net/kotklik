@@ -57,7 +57,7 @@
   <p id="err"></p>
 </div>
 <div id="app" hidden>
-  <header><h1>Drzewo rodziny Nogieć</h1><input id="q" type="search" placeholder="Szukaj osoby…"><button id="dl" title="Plik do otwarcia w aplikacji Strom (stromapp.info) lub w innym programie do drzew">Pobierz GEDCOM</button></header>
+  <header><h1>Drzewo rodziny Nogieć</h1><input id="q" type="search" placeholder="Szukaj osoby…"><button id="dl" title="Plik do otwarcia w aplikacji Strom (stromapp.info) lub w innym programie do drzew">Pobierz GEDCOM</button><button id="app" title="Pobiera plik drzewa i otwiera pełną aplikację Strom (Import → wskaż pobrany plik)">Otwórz w aplikacji Strom</button></header>
   <main><nav id="list"></nav><section id="detail"></section></main>
 </div>
 <script>
@@ -243,6 +243,11 @@ document.addEventListener('click', e => {
 $('#dl').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([GEDTEXT], {type:'text/plain;charset=utf-8'}));
   const a = document.createElement('a'); a.href = url; a.download = 'drzewo-nogiec.ged'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+});
+$('#app').addEventListener('click', () => {
+  $('#dl').click();
+  alert('Pobrano plik drzewo-nogiec.ged. W otwartej za chwilę aplikacji Strom wybierz Import (lub „Otwórz plik") i wskaż ten plik: zobaczysz drzewo, mapę, oś czasu i źródła ze skanami.\n\nStrom to wolne oprogramowanie (AGPL v3): kod źródłowy na https://github.com/ACiDekCZ/strom');
+  window.open('strom.html', '_blank');
 });
 $('#q').addEventListener('input', e => renderList(e.target.value));
 
