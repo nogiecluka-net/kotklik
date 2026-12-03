@@ -244,10 +244,49 @@ $('#dl').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([GEDTEXT], {type:'text/plain;charset=utf-8'}));
   const a = document.createElement('a'); a.href = url; a.download = 'drzewo-nogiec.ged'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
 });
+// Otwiera aplikację Strom (ta sama domena) i sama wczytuje do niej drzewo – bez pobierania pliku.
+// Strom to wolne oprogramowanie (AGPL v3): https://github.com/ACiDekCZ/strom
 $('#app').addEventListener('click', () => {
-  $('#dl').click();
-  alert('Pobrano plik drzewo-nogiec.ged. W otwartej za chwilę aplikacji Strom wybierz Import (lub „Otwórz plik") i wskaż ten plik: zobaczysz drzewo, mapę, oś czasu i źródła ze skanami.\n\nStrom to wolne oprogramowanie (AGPL v3): kod źródłowy na https://github.com/ACiDekCZ/strom');
-  window.open('strom.html', '_blank');
+  let ov = document.getElementById('strom-ov');
+  if (ov) { ov.style.display = 'block'; return; }
+  try { localStorage.clear(); } catch (e) {}  // świeża aplikacja przy każdym otwarciu: bez dublowania drzewa
+  ov = document.createElement('div'); ov.id = 'strom-ov';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff';
+  ov.innerHTML = '<button id="strom-close" style="position:fixed;top:8px;right:8px;z-index:100000;padding:6px 12px;border:1px solid #888;border-radius:6px;background:#fff;cursor:pointer">← Wróć do przeglądu</button><div id="strom-msg" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:16px sans-serif;color:#444;pointer-events:none">Wczytuję drzewo do aplikacji Strom…</div>';
+  const fr = document.createElement('iframe'); fr.style.cssText = 'width:100%;height:100%;border:0'; fr.src = 'strom.html';
+  ov.appendChild(fr); document.body.appendChild(ov);
+  document.getElementById('strom-close').onclick = () => { ov.style.display = 'none'; };
+  const w = fr.contentWindow; let tries = 0;
+  const t = setInterval(() => {
+    tries++;
+    try {
+      const d = fr.contentDocument; const inp = d && d.getElementById('gedcom-input');
+      if (inp && fr.contentWindow.Strom && fr.contentWindow.Strom.UI && typeof fr.contentWindow.Strom.UI.handleGedcomFile === 'function') {
+        clearInterval(t);
+        const W = fr.contentWindow, dt = new W.DataTransfer();
+        dt.items.add(new W.File([GEDTEXT], 'drzewo-nogiec.ged', {type: 'text/plain'}));
+        inp.files = dt.files;
+        inp.dispatchEvent(new W.Event('change', {bubbles: true}));
+        // kreator importu aplikacji: „Nowe drzewo" → „Dalej" → „Utwórz drzewo"
+        const D = fr.contentDocument, sleep = ms => new Promise(r => setTimeout(r, ms));
+        (async () => {
+          const modal = () => { const x = D.querySelector('.merge-progress-short'); return x && x.closest('.modal'); };
+          const wait = async f => { for (let i = 0; i < 40; i++) { const r = f(); if (r) return r; await sleep(250); } return null; };
+          const opt = await wait(() => [...D.querySelectorAll('.sel-opt')].find(b => /Nowe drzewo/.test(b.innerText)));
+          if (opt) opt.click();
+          await sleep(500);
+          const next = await wait(() => { const m = modal(); return m && [...m.querySelectorAll('button.primary')].find(b => /^Dalej/.test(b.innerText.trim()) && !b.disabled); });
+          if (next) next.click();
+          const create = await wait(() => { const m = modal(); return m && [...m.querySelectorAll('button.primary')].find(b => /^Utwórz drzewo/.test(b.innerText.trim()) && !b.disabled); });
+          if (create) create.click();
+          await sleep(1200);
+          const m = document.getElementById('strom-msg'); if (m) m.remove();
+        })();
+        return;
+      }
+    } catch (e) {}
+    if (tries > 120) { clearInterval(t); const m = document.getElementById('strom-msg'); if (m) m.textContent = 'Nie udało się wczytać automatycznie. Użyj „Pobierz GEDCOM" i Import w aplikacji.'; }
+  }, 500);
 });
 $('#q').addEventListener('input', e => renderList(e.target.value));
 
