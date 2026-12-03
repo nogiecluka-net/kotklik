@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Drzewo rodziny Nogieć</title>
+<style>
+  :root { --bg:#fbf8f2; --fg:#2b2620; --muted:#7a7266; --card:#fff; --line:#e3dccd; --accent:#8a4b2a; --lead:#b3501b; --ok:#2f6b3f; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1d1a16; --fg:#ece6da; --muted:#a39a8a; --card:#27231e; --line:#3a352d; --accent:#e3a06b; --lead:#f0a060; --ok:#7fc58f; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding:12px 16px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; font-weight:650; }
+  header input { flex:1 1 220px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); font-size:16px; }
+  #lock { max-width:420px; margin:12vh auto; padding:24px 16px; text-align:center; }
+  #lock input { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); font-size:16px; }
+  #lock button { margin-top:12px; padding:10px 18px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:16px; cursor:pointer; }
+  #lock p { color:var(--muted); font-size:14px; }
+  #err { color:#b3261e; min-height:1.5em; }
+  main { display:grid; grid-template-columns: 280px 1fr; min-height:calc(100vh - 60px); }
+  #list { border-right:1px solid var(--line); overflow:auto; max-height:calc(100vh - 60px); padding:8px 0; }
+  #list a { display:block; padding:6px 16px; color:var(--fg); text-decoration:none; font-size:15px; cursor:pointer; }
+  #list a:hover, #list a.sel { background:var(--card); }
+  #list small { color:var(--muted); }
+  #detail { padding:16px 24px 48px; max-width:900px; }
+  h2 { margin:0 0 4px; font-size:24px; }
+  h3 { margin:24px 0 8px; font-size:14px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .sub { color:var(--muted); margin-bottom:8px; }
+  .badge { display:inline-block; font-size:12px; padding:1px 8px; border-radius:999px; border:1px solid var(--line); margin-left:6px; vertical-align:middle; }
+  .lead { color:var(--lead); border-color:var(--lead); }
+  .ok { color:var(--ok); border-color:var(--ok); }
+  table { border-collapse:collapse; width:100%; background:var(--card); border:1px solid var(--line); border-radius:8px; }
+  td, th { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; font-size:15px; }
+  tr:last-child td { border-bottom:0; }
+  a.p { color:var(--accent); cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
+  ul.tree, ul.tree ul { list-style:none; margin:0; padding-left:20px; border-left:1px dashed var(--line); }
+  ul.tree { border-left:0; padding-left:0; }
+  ul.tree li { margin:4px 0; }
+  .note { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 12px; margin:6px 0; font-size:14px; color:var(--muted); white-space:pre-wrap; }
+  .src { font-size:13px; color:var(--muted); }
+  img.thumb { display:block; max-width:260px; max-height:160px; margin-top:6px; border:1px solid var(--line); border-radius:6px; cursor:zoom-in; }
+  img.thumb.big { max-width:100%; max-height:none; cursor:zoom-out; }
+  #dl { padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); cursor:pointer; font-size:14px; }
+  details { margin-top:8px; }
+  @media (max-width: 760px) { main { grid-template-columns:1fr; } #list { max-height:220px; border-right:0; border-bottom:1px solid var(--line); } #detail { padding:12px 14px 48px; } }
+</style>
+</head>
+<body>
+<div id="lock">
+  <h1 style="font-size:22px;margin:0 0 4px">Drzewo rodziny Nogieć</h1>
+  <p>Strona prywatna. Podaj hasło, żeby zobaczyć drzewo.</p>
+  <input id="pw" type="password" placeholder="hasło" autocomplete="current-password" autofocus>
+  <br><button id="go">Otwórz</button>
+  <p id="err"></p>
+</div>
+<div id="app" hidden>
+  <header><h1>Drzewo rodziny Nogieć</h1><input id="q" type="search" placeholder="Szukaj osoby…"><button id="dl" title="Plik do otwarcia w aplikacji Strom (stromapp.info) lub w innym programie do drzew">Pobierz GEDCOM</button></header>
+  <main><nav id="list"></nav><section id="detail"></section></main>
+</div>
+<script>
+let BLOB = null, GEDTEXT = '';
+const MONTHS = {JAN:'sty',FEB:'lut',MAR:'mar',APR:'kwi',MAY:'maj',JUN:'cze',JUL:'lip',AUG:'sie',SEP:'wrz',OCT:'paź',NOV:'lis',DEC:'gru'};
+const EV = {BIRT:'urodzenie',CHR:'chrzest',BAPM:'chrzest',DEAT:'zgon',BURI:'pochówek',MARR:'ślub',RESI:'zamieszkanie',OCCU:'zawód',EVEN:'zdarzenie',EMIG:'emigracja',IMMI:'imigracja'};
+const $ = s => document.querySelector(s);
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function decrypt(pw) {
+  const enc = new TextEncoder();
+  const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt:b64(BLOB.salt), iterations:BLOB.it}, base, 512);
+  const km = new Uint8Array(bits);
+  const aesKey = await crypto.subtle.importKey('raw', km.slice(0,32), 'AES-CBC', false, ['decrypt']);
+  const macKey = await crypto.subtle.importKey('raw', km.slice(32,64), {name:'HMAC', hash:'SHA-256'}, false, ['verify']);
+  const iv = b64(BLOB.iv), ct = b64(BLOB.ct);
+  const msg = new Uint8Array(iv.length + ct.length); msg.set(iv,0); msg.set(ct, iv.length);
+  const ok = await crypto.subtle.verify('HMAC', macKey, b64(BLOB.mac), msg);
+  if (!ok) throw new Error('bad');
+  const pt = await crypto.subtle.decrypt({name:'AES-CBC', iv}, aesKey, ct);
+  return new TextDecoder('utf-8').decode(pt);
+}
+
+function parseGed(text) {
+  const root = {ch:[]}, stack = [root];
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^(\d+)\s+(?:(@[^@]+@)\s+)?(\S+)(?: (.*))?$/);
+    if (!m) continue;
+    const lvl = +m[1], node = {lvl, xref:m[2]||null, tag:m[3], val:m[4]||'', ch:[]};
+    if (node.tag === 'CONT' || node.tag === 'CONC') {
+      const par = stack[lvl]; if (par) par.val += (node.tag === 'CONT' ? '\n' : '') + node.val;
+      continue;
+    }
+    stack.length = lvl + 1;
+    stack[lvl].ch.push(node);
+    stack[lvl + 1] = node;
+  }
+  return root;
+}
+const kid = (n, t) => n.ch.find(c => c.tag === t);
+const kids = (n, t) => n.ch.filter(c => c.tag === t);
+
+function fmtDate(d) {
+  if (!d) return '';
+  let s = d.replace(/\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\b/g, m => MONTHS[m]);
+  s = s.replace(/^ABT /,'ok. ').replace(/^CAL /,'ok. ').replace(/^EST /,'ok. ').replace(/^BEF /,'przed ').replace(/^AFT /,'po ').replace(/^BET (.*) AND (.*)$/,'między $1 a $2');
+  return s;
+}
+function nameOf(p) { return p.name || '(bez imienia)'; }
+
+function buildModel(root) {
+  const P = {}, F = {}, S = {};
+  for (const n of root.ch) {
+    if (n.tag === 'INDI') {
+      const names = kids(n,'NAME').map(x => x.val.replace(/\//g,'').replace(/\s+/g,' ').trim());
+      const p = { id:n.xref, name:names[0]||'', aka:names.slice(1), sex:(kid(n,'SEX')||{}).val||'', famc:kids(n,'FAMC').map(x=>x.val), fams:kids(n,'FAMS').map(x=>x.val), events:[], notes:[] };
+      for (const c of n.ch) {
+        if (c.tag === 'NOTE') p.notes.push(c.val);
+        if (EV[c.tag] || ['OCCU','RESI','CHR','BURI','DEAT','BIRT'].includes(c.tag)) {
+          p.events.push({ tag:c.tag, val:c.val, date:(kid(c,'DATE')||{}).val||'', plac:(kid(c,'PLAC')||{}).val||'', notes:kids(c,'NOTE').map(x=>x.val), src:kids(c,'SOUR').map(x=>({id:x.val, page:(kid(x,'PAGE')||{}).val||'', quay:(kid(x,'QUAY')||{}).val||''})) });
+        }
+      }
+      P[n.xref] = p;
+    } else if (n.tag === 'FAM') {
+      const f = { id:n.xref, h:(kid(n,'HUSB')||{}).val, w:(kid(n,'WIFE')||{}).val, ch:kids(n,'CHIL').map(x=>x.val), marr:null };
+      const m = kid(n,'MARR');
+      if (m) f.marr = { date:(kid(m,'DATE')||{}).val||'', plac:(kid(m,'PLAC')||{}).val||'', notes:kids(m,'NOTE').map(x=>x.val), src:kids(m,'SOUR').map(x=>({id:x.val, page:(kid(x,'PAGE')||{}).val||''})) };
+      F[n.xref] = f;
+    } else if (n.tag === 'SOUR') {
+      S[n.xref] = { title:(kid(n,'TITL')||{}).val||'', date:(kid(n,'DATE')||{}).val||'',
+        imgs: kids(n,'OBJE').map(o => (kid(o,'FILE')||{}).val || '').filter(v => v.startsWith('data:')) };
+    }
+  }
+  return { P, F, S };
+}
+
+let M, cur;
+const isLead = ev => (ev.notes.join(' ') + ' ' + ev.src.map(s=>s.quay).join('')).match(/niepotwierdzon|Wskaz|trop|lead/i) || (ev.src.length && ev.src.every(s => s.quay === '0'));
+function life(p) {
+  const b = p.events.find(e => e.tag === 'BIRT'), d = p.events.find(e => e.tag === 'DEAT');
+  const y = e => { const m = e && e.date.match(/\d{4}/); return m ? m[0] : ''; };
+  return (y(b) || y(d)) ? `${y(b)}–${y(d)}` : '';
+}
+function link(id) { const p = M.P[id]; return p ? `<a class="p" data-id="${esc(id)}">${esc(nameOf(p))}</a>` : ''; }
+function parentsOf(p) {
+  const out = [];
+  for (const fid of p.famc) { const f = M.F[fid]; if (f) out.push(f); }
+  return out;
+}
+function pedigree(id, depth) {
+  const p = M.P[id]; if (!p) return '';
+  let html = `<li>${link(id)} <span class="src">${esc(life(p))}</span>`;
+  if (depth > 0) {
+    const fams = parentsOf(p);
+    for (const f of fams) {
+      const kids = [f.h, f.w].filter(Boolean).map(x => pedigree(x, depth - 1)).join('');
+      if (kids) html += `<ul>${kids}</ul>`;
+    }
+  }
+  return html + '</li>';
+}
+function leadPerson(p) { return p.notes.some(n => /trop|TRAF|niepotwierdzon/i.test(n)); }
+function chart(id, depth) {
+  const W = 200, H = 42, GX = 36, GY = 10, total = Math.pow(2, depth) * (H + GY);
+  const boxes = [], lines = [];
+  const pos = (g, i) => ({ x: g * (W + GX), y: (i + 0.5) * (total / Math.pow(2, g)) - H / 2 });
+  function walk(pid, g, i, from) {
+    const p = M.P[pid]; if (!p) return;
+    const b = pos(g, i); boxes.push({ p, b });
+    if (from) lines.push(`M${from.x + W} ${from.y + H / 2} H${from.x + W + GX / 2} V${b.y + H / 2} H${b.x}`);
+    if (g >= depth) return;
+    const f = parentsOf(p)[0]; if (!f) return;
+    // linia od rodzica w prawo do dziecka: rysujemy od pozycji rodzica do dziecka
+    walk(f.h, g + 1, i * 2, null); walk(f.w, g + 1, i * 2 + 1, null);
+    for (const [pp, k] of [[f.h, i * 2], [f.w, i * 2 + 1]]) { if (M.P[pp]) { const cb = pos(g + 1, k); lines.push(`M${b.x + W} ${b.y + H / 2} H${b.x + W + GX / 2} V${cb.y + H / 2} H${cb.x}`); } }
+  }
+  walk(id, 0, 0, null);
+  const used = boxes.length ? Math.max(...boxes.map(x => x.b.x)) + W + 8 : W;
+  const cut = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+  const nodes = boxes.map(({ p, b }) => {
+    const col = p.sex === 'M' ? '#4a8fb8' : p.sex === 'F' ? '#c46a8a' : '#999';
+    const dash = leadPerson(p) ? ' stroke-dasharray="5 3"' : '';
+    return `<g data-id="${esc(p.id)}" style="cursor:pointer"><rect x="${b.x}" y="${b.y}" width="${W}" height="${H}" rx="7" fill="var(--card)" stroke="${col}" stroke-width="2"${dash}/><text x="${b.x + 8}" y="${b.y + 17}" font-size="13" font-weight="600" fill="var(--fg)">${esc(cut(nameOf(p), 27))}</text><text x="${b.x + 8}" y="${b.y + 33}" font-size="11" fill="var(--muted)">${esc(life(p))}</text></g>`;
+  }).join('');
+  const ys = boxes.map(x => x.b.y);
+  const minY = Math.max(0, Math.min(...ys) - 6), maxY = Math.max(...ys) + H + 6;
+  return `<div style="overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)"><svg width="${used}" height="${maxY - minY}" viewBox="0 ${minY} ${used} ${maxY - minY}"><g fill="none" stroke="var(--line)" stroke-width="2">${lines.map(d => `<path d="${d}"/>`).join('')}</g>${nodes}</svg></div>`;
+}
+function renderEvents(p) {
+  if (!p.events.length) return '<p class="sub">Brak zapisanych faktów.</p>';
+  const rows = p.events.map(e => {
+    const lead = isLead(e);
+    const srcs = e.src.map(s => { const so = M.S[s.id];
+      const im = (so && so.imgs || []).map(u => `<img class="thumb" loading="lazy" src="${u}" alt="wycinek aktu">`).join('');
+      return `<div class="src">${esc(so ? so.title : s.id)}${s.page ? ' — ' + esc(s.page) : ''}</div>${im}`; }).join('');
+    const notes = e.notes.map(n => `<div class="src">${esc(n)}</div>`).join('');
+    const label = (EV[e.tag] || e.tag) + (e.val && !['Y'].includes(e.val) ? ': ' + e.val : '');
+    return `<tr><td>${esc(label)}</td><td>${esc(fmtDate(e.date))}</td><td>${esc(e.plac)}</td><td><span class="badge ${lead ? 'lead' : 'ok'}">${lead ? 'trop / niepotwierdzone' : 'ze źródłem'}</span>${srcs}${notes}</td></tr>`;
+  }).join('');
+  return `<table><tr><th>Fakt</th><th>Data</th><th>Miejsce</th><th>Podstawa</th></tr>${rows}</table>`;
+}
+function renderFamilies(p) {
+  const parts = [];
+  for (const fid of p.fams) {
+    const f = M.F[fid]; if (!f) continue;
+    const spouse = f.h === p.id ? f.w : f.h;
+    const marr = f.marr && (f.marr.date || f.marr.plac) ? ` <span class="src">ślub ${esc(fmtDate(f.marr.date))} ${esc(f.marr.plac)}</span>` : '';
+    const ch = f.ch.map(c => `<li>${link(c)} <span class="src">${esc(life(M.P[c] || {events:[]}))}</span></li>`).join('');
+    parts.push(`<div style="margin:6px 0"><b>Z:</b> ${spouse ? link(spouse) : '<i>nieznany</i>'}${marr}${ch ? `<ul>${ch}</ul>` : ''}</div>`);
+  }
+  return parts.join('') || '<p class="sub">Brak.</p>';
+}
+function show(id) {
+  const p = M.P[id]; if (!p) return;
+  cur = id;
+  const par = parentsOf(p).map(f => [f.h, f.w].filter(Boolean).map(link).join(' i ')).join('<br>');
+  $('#detail').innerHTML = `
+    <h2>${esc(nameOf(p))}</h2>
+    <div class="sub">${esc(life(p))} ${p.aka.length ? '· też: ' + esc(p.aka.join(', ')) : ''}</div>
+    <h3>Rodzice</h3>${par || '<p class="sub">Nieznani.</p>'}
+    <h3>Małżonkowie i dzieci</h3>${renderFamilies(p)}
+    <h3>Fakty i źródła</h3>${renderEvents(p)}
+    ${p.notes.length ? '<h3>Notatki</h3>' + p.notes.map(n => `<div class="note">${esc(n)}</div>`).join('') : ''}
+    <h3>Drzewo przodków (kliknij osobę, żeby przejść do niej)</h3>${chart(id, 5)}
+    <p class="src">Linia przerywana = osoba lub więź, która jest tylko tropem (niepotwierdzona aktem).</p>
+    <details><summary>To samo jako lista</summary><ul class="tree">${pedigree(id, 5)}</ul></details>`;
+  document.querySelectorAll('#list a').forEach(a => a.classList.toggle('sel', a.dataset.id === id));
+  history.replaceState(null, '', '#' + id.replace(/@/g, ''));
+  window.scrollTo(0, 0);
+}
+function renderList(filter) {
+  const f = (filter || '').toLowerCase();
+  const ids = Object.keys(M.P).filter(id => !f || nameOf(M.P[id]).toLowerCase().includes(f) || M.P[id].aka.join(' ').toLowerCase().includes(f))
+    .sort((a, b) => nameOf(M.P[a]).localeCompare(nameOf(M.P[b]), 'pl'));
+  $('#list').innerHTML = ids.map(id => `<a data-id="${esc(id)}">${esc(nameOf(M.P[id]))} <small>${esc(life(M.P[id]))}</small></a>`).join('');
+}
+document.addEventListener('click', e => {
+  const im = e.target.closest('img.thumb'); if (im) { im.classList.toggle('big'); return; }
+  const a = e.target.closest('[data-id]'); if (a) show(a.getAttribute('data-id'));
+});
+$('#dl').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([GEDTEXT], {type:'text/plain;charset=utf-8'}));
+  const a = document.createElement('a'); a.href = url; a.download = 'drzewo-nogiec.ged'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+});
+$('#q').addEventListener('input', e => renderList(e.target.value));
+
+async function open() {
+  const pw = $('#pw').value; $('#err').textContent = 'Sprawdzam…'; $('#go').disabled = true;
+  try {
+    if (!BLOB) { BLOB = await (await fetch('dane.json', {cache:'no-store'})).json(); }
+    const text = await decrypt(pw);
+    GEDTEXT = text;
+    M = buildModel(parseGed(text));
+    $('#lock').hidden = true; $('#app').hidden = false;
+    renderList('');
+    const start = location.hash ? '@' + location.hash.slice(1) + '@' : '@P0003@';
+    show(M.P[start] ? start : (M.P['@P0003@'] ? '@P0003@' : Object.keys(M.P)[0]));
+  } catch (e) {
+    $('#err').textContent = 'Złe hasło (albo uszkodzony plik).'; $('#go').disabled = false;
+  }
+}
+$('#go').addEventListener('click', open);
+$('#pw').addEventListener('keydown', e => { if (e.key === 'Enter') open(); });
+</script>
+</body>
+</html>
